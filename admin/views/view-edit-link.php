@@ -9,6 +9,8 @@ $defaults = [
     'keywords'     => '',
     'url'          => '',
     'label'        => '',
+    'tooltip'      => '',
+    'benefit'      => '',
     'nofollow'     => 1,
     'new_tab'      => 1,
     'max_per_post' => 1,
@@ -45,6 +47,20 @@ $link = $link ? array_merge( $defaults, $link ) : $defaults;
                 <td>
                     <input type="text" id="ali-label" name="label" value="<?php echo esc_attr( $link['label'] ); ?>" class="large-text">
                     <p class="description"><?php esc_html_e( 'Override the anchor text. Leave blank to use the matched keyword.', 'affiliate-links-inserter' ); ?></p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="ali-tooltip"><?php esc_html_e( 'Tooltip (optional)', 'affiliate-links-inserter' ); ?></label></th>
+                <td>
+                    <input type="text" id="ali-tooltip" name="tooltip" value="<?php echo esc_attr( $link['tooltip'] ); ?>" class="large-text">
+                    <p class="description"><?php esc_html_e( 'Text displayed on hover (title attribute). Leave blank to show no tooltip.', 'affiliate-links-inserter' ); ?></p>
+                </td>
+            </tr>
+            <tr>
+                <th><label for="ali-benefit"><?php esc_html_e( 'Benefit (optional)', 'affiliate-links-inserter' ); ?></label></th>
+                <td>
+                    <input type="text" id="ali-benefit" name="benefit" value="<?php echo esc_attr( $link['benefit'] ); ?>" class="large-text">
+                    <p class="description"><?php esc_html_e( 'Short benefit for the visitor (e.g. "10% rabatu"). Shown in the tooltip as "TWOJA KORZYŚĆ: …".', 'affiliate-links-inserter' ); ?></p>
                 </td>
             </tr>
             <tr>

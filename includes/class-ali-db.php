@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *   max_per_post  – max replacements per single post (0 = unlimited)
  *   is_active     – 1 = enabled
  *   require_at    – 1 = keyword must be prefixed with @ in content to match
+ *   tooltip       – text shown as link tooltip (title attribute)
+ *   benefit       – short benefit text appended to tooltip ("TWOJA KORZYŚĆ: …")
  *   airtable_id   – record ID from Airtable (nullable)
  *   created_at    – timestamp
  *   updated_at    – timestamp
@@ -46,6 +48,8 @@ class ALI_DB {
             max_per_post  SMALLINT        NOT NULL DEFAULT 1,
             is_active     TINYINT(1)      NOT NULL DEFAULT 1,
             require_at    TINYINT(1)      NOT NULL DEFAULT 0,
+            tooltip       TEXT            NOT NULL DEFAULT '',
+            benefit       VARCHAR(500)    NOT NULL DEFAULT '',
             airtable_id   VARCHAR(50)     DEFAULT NULL,
             created_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -109,6 +113,8 @@ class ALI_DB {
             'max_per_post' => (int) ( $data['max_per_post'] ?? 1 ),
             'is_active'    => (int) ( $data['is_active'] ?? 1 ),
             'require_at'   => (int) ( $data['require_at'] ?? 0 ),
+            'tooltip'      => sanitize_text_field( $data['tooltip'] ?? '' ),
+            'benefit'      => sanitize_text_field( $data['benefit'] ?? '' ),
             'airtable_id'  => isset( $data['airtable_id'] ) ? sanitize_text_field( $data['airtable_id'] ) : null,
         ];
 

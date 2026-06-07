@@ -18,9 +18,16 @@
     <?php if ( empty( $links ) ) : ?>
         <p><?php esc_html_e( 'No links yet. Add your first affiliate link!', 'affiliate-links-inserter' ); ?></p>
     <?php else : ?>
+    <div class="ali-bulk-bar">
+        <button type="button" id="ali-bulk-delete" class="button button-secondary" disabled>
+            <?php esc_html_e( 'Delete selected', 'affiliate-links-inserter' ); ?>
+        </button>
+        <span id="ali-bulk-count" class="ali-bulk-count"></span>
+    </div>
     <table class="wp-list-table widefat fixed striped">
         <thead>
             <tr>
+                <th class="check-column"><input type="checkbox" id="ali-select-all" title="<?php esc_attr_e( 'Select all', 'affiliate-links-inserter' ); ?>"></th>
                 <th><?php esc_html_e( 'ID',          'affiliate-links-inserter' ); ?></th>
                 <th><?php esc_html_e( 'Keywords',    'affiliate-links-inserter' ); ?></th>
                 <th><?php esc_html_e( 'URL',         'affiliate-links-inserter' ); ?></th>
@@ -33,6 +40,7 @@
         <tbody>
         <?php foreach ( $links as $link ) : ?>
             <tr data-id="<?php echo esc_attr( $link['id'] ); ?>">
+                <td class="check-column"><input type="checkbox" class="ali-row-check" value="<?php echo esc_attr( $link['id'] ); ?>"></td>
                 <td><?php echo esc_html( $link['id'] ); ?></td>
                 <td><?php echo esc_html( $link['keywords'] ); ?></td>
                 <td><a href="<?php echo esc_url( $link['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $link['url'] ); ?></a></td>

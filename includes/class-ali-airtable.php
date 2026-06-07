@@ -11,6 +11,8 @@ defined( 'ABSPATH' ) || exit;
  *   field_keywords   – Airtable field name that holds comma-separated keywords
  *   field_url        – Airtable field name for the destination URL
  *   field_label      – (optional) field name for link text label
+ *   field_tooltip    – (optional) field name for tooltip / title attribute
+ *   field_benefit    – (optional) field name for visitor benefit text
  *   field_nofollow   – (optional) checkbox / boolean field
  *   field_new_tab    – (optional) checkbox / boolean field
  *   field_max        – (optional) number field for max_per_post
@@ -40,6 +42,8 @@ class ALI_Airtable {
             'field_keywords'   => sanitize_text_field( $raw['field_keywords'] ?? 'Keywords' ),
             'field_url'        => sanitize_text_field( $raw['field_url'] ?? 'URL' ),
             'field_label'      => sanitize_text_field( $raw['field_label'] ?? '' ),
+            'field_tooltip'    => sanitize_text_field( $raw['field_tooltip'] ?? '' ),
+            'field_benefit'    => sanitize_text_field( $raw['field_benefit'] ?? '' ),
             'field_nofollow'   => sanitize_text_field( $raw['field_nofollow'] ?? '' ),
             'field_new_tab'    => sanitize_text_field( $raw['field_new_tab'] ?? '' ),
             'field_max'        => sanitize_text_field( $raw['field_max'] ?? '' ),
@@ -54,9 +58,12 @@ class ALI_Airtable {
     /**
      * Fetch all records from Airtable and upsert them into the local DB.
      *
-     * @return array{ synced: int, errors: string[] }
+     * @param  bool $debug  When true, raw API responses and mapped records are collected
+     *                      and returned in $result['debug'].
+     * @param  bool $purge  When true, all existing links are deleted before upsert.
+     * @return array{ synced: int, errors: string[], purged?: int, debug?: array }
      */
-    public static function sync(): array {
+    public static function sync( bool $debug = false, bool $purge = false ): array {
         $result   = [ 'synced' => 0, 'errors' => [] ];
         $settings = self::get_settings();
 
@@ -65,19 +72,50 @@ class ALI_Airtable {
             return $result;
         }
 
-        $records = self::fetch_all_records( $settings, $result );
+        // PHP 8 doesn't allow passing a ternary expression by reference,
+        // so we always allocate the array and ignore it when debug is off.
+        $raw_pages = [];
+        $records   = self::fetch_all_records( $settings, $result, $raw_pages );
         if ( ! empty( $result['errors'] ) ) {
             return $result;
         }
 
+        // Purge all existing links if requested (before inserting fresh data).
+        if ( $purge ) {
+            $all     = ALI_DB::get_all_links();
+            $purged  = 0;
+            foreach ( $all as $row ) {
+                ALI_DB::delete_link( (int) $row['id'] );
+                $purged++;
+            }
+            $result['purged'] = $purged;
+        }
+
         $mapped = self::map_records( $records, $settings );
         $result['synced'] = ALI_DB::upsert_from_airtable( $mapped );
+
+        if ( $debug ) {
+            $result['debug'] = [
+                'settings_used' => self::debug_safe_settings( $settings ),
+                'raw_pages'     => $raw_pages,
+                'mapped'        => $mapped,
+            ];
+        }
 
         // Bust the replacer cache so new links take effect immediately.
         wp_cache_delete( 'ali_active_links', 'ali' );
 
         update_option( 'ali_airtable_last_sync', current_time( 'mysql' ) );
         return $result;
+    }
+
+    /** Return settings with API key masked – safe to display. */
+    private static function debug_safe_settings( array $settings ): array {
+        $safe = $settings;
+        if ( ! empty( $safe['api_key'] ) ) {
+            $safe['api_key'] = substr( $safe['api_key'], 0, 6 ) . str_repeat( '*', 10 );
+        }
+        return $safe;
     }
 
     // ── Cron ─────────────────────────────────────────────────────────────────
@@ -101,13 +139,19 @@ class ALI_Airtable {
     /**
      * Paginate through Airtable records and return them all.
      * Airtable returns max 100 records per page; we follow the offset cursor.
+     *
+     * @param  array  $settings   Plugin settings.
+     * @param  array  &$result    Error accumulator.
+     * @param  array  &$raw_pages Each page's decoded JSON is appended here.
      */
-    private static function fetch_all_records( array $settings, array &$result ): array {
+    private static function fetch_all_records( array $settings, array &$result, array &$raw_pages ): array {
         $all_records = [];
         $offset      = null;
         $endpoint    = self::API_BASE_URL . rawurlencode( $settings['base_id'] ) . '/' . rawurlencode( $settings['table_name'] );
+        $page_num    = 0;
 
         do {
+            $page_num++;
             $url = $endpoint . '?pageSize=100';
             if ( $offset ) {
                 $url .= '&offset=' . rawurlencode( $offset );
@@ -129,6 +173,15 @@ class ALI_Airtable {
             $code = wp_remote_retrieve_response_code( $response );
             $body = wp_remote_retrieve_body( $response );
             $json = json_decode( $body, true );
+
+            $raw_pages[] = [
+                    'page'          => $page_num,
+                    'request_url'   => preg_replace( '/Bearer\s+\S+/i', 'Bearer [REDACTED]', $url ),
+                    'http_status'   => $code,
+                    'record_count'  => count( $json['records'] ?? [] ),
+                    'has_offset'    => isset( $json['offset'] ),
+                    'records'       => $json['records'] ?? [],
+                ];
 
             if ( $code !== 200 ) {
                 $msg = $json['error']['message'] ?? sprintf( __( 'Airtable API error (HTTP %d).', 'affiliate-links-inserter' ), $code );
@@ -170,29 +223,50 @@ class ALI_Airtable {
                 'keywords'     => $keywords,
                 'url'          => $url,
                 'label'        => '',
+                'tooltip'      => '',
+                'benefit'      => '',
                 'nofollow'     => 1,
                 'new_tab'      => 1,
                 'max_per_post' => 1,
                 'is_active'    => 1,
+                'require_at'   => 0,
             ];
 
             if ( ! empty( $settings['field_label'] ) ) {
                 $entry['label'] = sanitize_text_field( $fields[ $settings['field_label'] ] ?? '' );
             }
+            if ( ! empty( $settings['field_tooltip'] ) ) {
+                $entry['tooltip'] = sanitize_text_field( $fields[ $settings['field_tooltip'] ] ?? '' );
+            }
+            if ( ! empty( $settings['field_benefit'] ) ) {
+                $entry['benefit'] = sanitize_text_field( $fields[ $settings['field_benefit'] ] ?? '' );
+            }
+            // Boolean/checkbox fields: Airtable omits the key entirely when unchecked.
+            // If the field is mapped but absent from the record → treat as 0 (false).
             if ( ! empty( $settings['field_nofollow'] ) ) {
-                $entry['nofollow'] = (int) ( $fields[ $settings['field_nofollow'] ] ?? 1 );
+                $entry['nofollow'] = array_key_exists( $settings['field_nofollow'], $fields )
+                    ? (int) $fields[ $settings['field_nofollow'] ]
+                    : 0;
             }
             if ( ! empty( $settings['field_new_tab'] ) ) {
-                $entry['new_tab'] = (int) ( $fields[ $settings['field_new_tab'] ] ?? 1 );
+                $entry['new_tab'] = array_key_exists( $settings['field_new_tab'], $fields )
+                    ? (int) $fields[ $settings['field_new_tab'] ]
+                    : 0;
             }
             if ( ! empty( $settings['field_max'] ) ) {
-                $entry['max_per_post'] = (int) ( $fields[ $settings['field_max'] ] ?? 1 );
+                $entry['max_per_post'] = array_key_exists( $settings['field_max'], $fields )
+                    ? (int) $fields[ $settings['field_max'] ]
+                    : 0;
             }
             if ( ! empty( $settings['field_active'] ) ) {
-                $entry['is_active'] = (int) ( $fields[ $settings['field_active'] ] ?? 1 );
+                $entry['is_active'] = array_key_exists( $settings['field_active'], $fields )
+                    ? (int) $fields[ $settings['field_active'] ]
+                    : 0;
             }
             if ( ! empty( $settings['field_require_at'] ) ) {
-                $entry['require_at'] = (int) ( $fields[ $settings['field_require_at'] ] ?? 0 );
+                $entry['require_at'] = array_key_exists( $settings['field_require_at'], $fields )
+                    ? (int) $fields[ $settings['field_require_at'] ]
+                    : 0;
             }
 
             $mapped[] = $entry;

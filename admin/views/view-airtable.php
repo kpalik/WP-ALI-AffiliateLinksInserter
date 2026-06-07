@@ -11,9 +11,13 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
     <?php endif; ?>
 
     <?php if ( isset( $_GET['synced'] ) ) :
-        $errs = ! empty( $_GET['errors'] ) ? explode( '|', urldecode( $_GET['errors'] ) ) : [];
+        $errs   = ! empty( $_GET['errors'] ) ? explode( '|', urldecode( $_GET['errors'] ) ) : [];
+        $purged = absint( $_GET['purged'] ?? 0 );
     ?>
     <div class="notice notice-success is-dismissible">
+        <?php if ( $purged > 0 ) : ?>
+        <p><?php echo esc_html( sprintf( __( '%d existing link(s) purged before sync.', 'affiliate-links-inserter' ), $purged ) ); ?></p>
+        <?php endif; ?>
         <p><?php echo esc_html( sprintf( __( 'Sync complete. %d records upserted.', 'affiliate-links-inserter' ), absint( $_GET['synced'] ) ) ); ?></p>
         <?php foreach ( $errs as $err ) : ?>
         <p class="ali-warn"><?php echo esc_html( $err ); ?></p>
@@ -67,6 +71,20 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
                     <td><input type="text" id="ali-f-label" name="field_label" value="<?php echo esc_attr( $s['field_label'] ?? '' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
+                    <th><label for="ali-f-tooltip"><?php esc_html_e( 'Tooltip field (optional)', 'affiliate-links-inserter' ); ?></label></th>
+                    <td>
+                        <input type="text" id="ali-f-tooltip" name="field_tooltip" value="<?php echo esc_attr( $s['field_tooltip'] ?? '' ); ?>" class="regular-text">
+                        <p class="description"><?php esc_html_e( 'Text field in Airtable used as the link tooltip (title attribute).', 'affiliate-links-inserter' ); ?></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th><label for="ali-f-benefit"><?php esc_html_e( 'Benefit field (optional)', 'affiliate-links-inserter' ); ?></label></th>
+                    <td>
+                        <input type="text" id="ali-f-benefit" name="field_benefit" value="<?php echo esc_attr( $s['field_benefit'] ?? '' ); ?>" class="regular-text">
+                        <p class="description"><?php esc_html_e( 'Single-line text field with the visitor benefit. Appended to the tooltip as "TWOJA KORZYŚĆ: …".', 'affiliate-links-inserter' ); ?></p>
+                    </td>
+                </tr>
+                <tr>
                     <th><label for="ali-f-nofollow"><?php esc_html_e( 'Nofollow field (optional)', 'affiliate-links-inserter' ); ?></label></th>
                     <td><input type="text" id="ali-f-nofollow" name="field_nofollow" value="<?php echo esc_attr( $s['field_nofollow'] ?? '' ); ?>" class="regular-text"></td>
                 </tr>
@@ -84,7 +102,10 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
                 </tr>
                 <tr>
                     <th><label for="ali-f-require-at"><?php esc_html_e( 'Require @ field (optional)', 'affiliate-links-inserter' ); ?></label></th>
-                    <td><input type="text" id="ali-f-require-at" name="field_require_at" value="<?php echo esc_attr( $s['field_require_at'] ?? '' ); ?>" class="regular-text"></td>
+                    <td>
+                        <input type="text" id="ali-f-require-at" name="field_require_at" value="<?php echo esc_attr( $s['field_require_at'] ?? '' ); ?>" class="regular-text">
+                        <p class="description"><?php esc_html_e( 'Boolean/checkbox field in Airtable. When checked, the keyword is only matched when prefixed with @ in content.', 'affiliate-links-inserter' ); ?></p>
+                    </td>
                 </tr>
                 <tr>
                     <th><label for="ali-at-interval"><?php esc_html_e( 'Auto-sync interval', 'affiliate-links-inserter' ); ?></label></th>
@@ -121,7 +142,115 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
             <?php wp_nonce_field( 'ali_airtable_sync_now' ); ?>
             <input type="hidden" name="ali_action" value="airtable_sync_now">
             <input type="hidden" name="page"       value="ali-airtable">
+            <p>
+                <label>
+                    <input type="checkbox" name="purge_before_sync" value="1">
+                    <?php esc_html_e( 'Purge all links before sync', 'affiliate-links-inserter' ); ?>
+                </label>
+                <span class="description" style="margin-left:6px"><?php esc_html_e( 'Deletes every existing link (and its click stats) before importing from Airtable. Use to do a clean full replace.', 'affiliate-links-inserter' ); ?></span>
+            </p>
             <?php submit_button( __( 'Sync Now from Airtable', 'affiliate-links-inserter' ), 'secondary', 'submit', false ); ?>
         </form>
     </div>
+
+    <?php
+    // ── Debug log (shown only after a manual sync) ────────────────────────
+    $debug = get_transient( 'ali_sync_debug_' . get_current_user_id() );
+    if ( $debug && isset( $_GET['synced'] ) ) :
+        delete_transient( 'ali_sync_debug_' . get_current_user_id() );
+    ?>
+    <div class="ali-card ali-debug-card" style="margin-top:24px">
+        <h2><?php esc_html_e( 'Sync Debug Log', 'affiliate-links-inserter' ); ?></h2>
+
+        <!-- Settings used -->
+        <details open>
+            <summary><strong><?php esc_html_e( 'Settings used', 'affiliate-links-inserter' ); ?></strong></summary>
+            <pre class="ali-debug-pre"><?php echo esc_html( json_encode( $debug['settings_used'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ); ?></pre>
+        </details>
+
+        <!-- Raw pages from Airtable API -->
+        <?php foreach ( $debug['raw_pages'] as $page ) : ?>
+        <details style="margin-top:12px">
+            <summary>
+                <strong><?php echo esc_html( sprintf(
+                    __( 'Page %d – HTTP %d – %d records received', 'affiliate-links-inserter' ),
+                    $page['page'],
+                    $page['http_status'],
+                    $page['record_count']
+                ) ); ?></strong>
+                <?php if ( $page['has_offset'] ) : ?>
+                <span class="ali-debug-badge"><?php esc_html_e( 'more pages follow', 'affiliate-links-inserter' ); ?></span>
+                <?php endif; ?>
+            </summary>
+            <p class="ali-debug-url"><code><?php echo esc_html( $page['request_url'] ); ?></code></p>
+            <?php if ( ! empty( $page['records'] ) ) : ?>
+            <table class="widefat striped ali-debug-table">
+                <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'Airtable ID', 'affiliate-links-inserter' ); ?></th>
+                        <th><?php esc_html_e( 'Fields (raw)', 'affiliate-links-inserter' ); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ( $page['records'] as $rec ) : ?>
+                    <tr>
+                        <td><code><?php echo esc_html( $rec['id'] ); ?></code></td>
+                        <td><pre class="ali-debug-pre ali-debug-pre--inline"><?php echo esc_html( json_encode( $rec['fields'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ); ?></pre></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php else : ?>
+            <p><?php esc_html_e( 'No records in this page.', 'affiliate-links-inserter' ); ?></p>
+            <?php endif; ?>
+        </details>
+        <?php endforeach; ?>
+
+        <!-- Mapped records saved to DB -->
+        <details style="margin-top:12px">
+            <summary><strong><?php echo esc_html( sprintf(
+                __( 'Mapped records saved to DB (%d total)', 'affiliate-links-inserter' ),
+                count( $debug['mapped'] )
+            ) ); ?></strong></summary>
+            <?php if ( ! empty( $debug['mapped'] ) ) : ?>
+            <table class="widefat striped ali-debug-table">
+                <thead>
+                    <tr>
+                        <th>airtable_id</th>
+                        <th>keywords</th>
+                        <th>url</th>
+                        <th>label</th>
+                        <th>tooltip</th>
+                        <th>benefit</th>
+                        <th>nofollow</th>
+                        <th>new_tab</th>
+                        <th>max</th>
+                        <th>active</th>
+                        <th>require_at</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ( $debug['mapped'] as $m ) : ?>
+                    <tr>
+                        <td><code><?php echo esc_html( $m['airtable_id'] ); ?></code></td>
+                        <td><?php echo esc_html( $m['keywords'] ); ?></td>
+                        <td><a href="<?php echo esc_url( $m['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $m['url'] ); ?></a></td>
+                        <td><?php echo esc_html( $m['label'] ); ?></td>
+                        <td><?php echo esc_html( $m['tooltip'] ); ?></td>
+                        <td><?php echo esc_html( $m['benefit'] ); ?></td>
+                        <td><?php echo esc_html( $m['nofollow'] ); ?></td>
+                        <td><?php echo esc_html( $m['new_tab'] ); ?></td>
+                        <td><?php echo esc_html( $m['max_per_post'] ); ?></td>
+                        <td><?php echo esc_html( $m['is_active'] ); ?></td>
+                        <td><?php echo esc_html( $m['require_at'] ); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php else : ?>
+            <p><?php esc_html_e( 'No records were mapped (all skipped due to missing keywords or URL).', 'affiliate-links-inserter' ); ?></p>
+            <?php endif; ?>
+        </details>
+    </div>
+    <?php endif; ?>
 </div>

@@ -11,6 +11,7 @@ class ALI_Admin {
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_assets' ] );
         add_action( 'admin_init',            [ __CLASS__, 'handle_actions' ] );
         add_action( 'wp_ajax_ali_delete_link', [ __CLASS__, 'ajax_delete_link' ] );
+        add_action( 'wp_ajax_ali_bulk_delete_links', [ __CLASS__, 'ajax_bulk_delete_links' ] );
     }
 
     // ── Menu ──────────────────────────────────────────────────────────────────
@@ -42,9 +43,11 @@ class ALI_Admin {
         wp_enqueue_style(  'ali-admin', ALI_PLUGIN_URL . 'assets/css/admin.css', [], ALI_VERSION );
         wp_enqueue_script( 'ali-admin', ALI_PLUGIN_URL . 'assets/js/admin.js', [ 'jquery' ], ALI_VERSION, true );
         wp_localize_script( 'ali-admin', 'aliAdmin', [
-            'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-            'nonce'     => wp_create_nonce( 'ali_admin' ),
-            'confirmDelete' => __( 'Delete this link and all its click data?', 'affiliate-links-inserter' ),
+            'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
+            'nonce'             => wp_create_nonce( 'ali_admin' ),
+            'confirmDelete'     => __( 'Delete this link and all its click data?', 'affiliate-links-inserter' ),
+            'confirmBulkDelete' => __( 'Delete %d selected link(s) and all their click data?', 'affiliate-links-inserter' ),
+            'selectedText'      => __( 'selected', 'affiliate-links-inserter' ),
         ] );
     }
 
@@ -94,10 +97,15 @@ class ALI_Admin {
 
             case 'airtable_sync_now':
                 check_admin_referer( 'ali_airtable_sync_now' );
-                $res = ALI_Airtable::sync();
-                $qs  = http_build_query( [
+                $purge = ! empty( $_POST['purge_before_sync'] );
+                $res   = ALI_Airtable::sync( true, $purge );
+                if ( ! empty( $res['debug'] ) ) {
+                    set_transient( 'ali_sync_debug_' . get_current_user_id(), $res['debug'], 300 );
+                }
+                $qs = http_build_query( [
                     'page'   => 'ali-airtable',
                     'synced' => $res['synced'],
+                    'purged' => $res['purged'] ?? 0,
                     'errors' => implode( '|', $res['errors'] ),
                 ] );
                 wp_safe_redirect( admin_url( 'admin.php?' . $qs ) );
@@ -128,6 +136,22 @@ class ALI_Admin {
             wp_cache_delete( 'ali_active_links', 'ali' );
         }
         wp_send_json_success();
+    }
+
+    /** AJAX: bulk delete links. */
+    public static function ajax_bulk_delete_links(): void {
+        check_ajax_referer( 'ali_admin', 'nonce' );
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( 'forbidden', 403 );
+        }
+        $ids = array_filter( array_map( 'absint', (array) ( $_POST['ids'] ?? [] ) ) );
+        foreach ( $ids as $id ) {
+            ALI_DB::delete_link( $id );
+        }
+        if ( ! empty( $ids ) ) {
+            wp_cache_delete( 'ali_active_links', 'ali' );
+        }
+        wp_send_json_success( [ 'deleted' => count( $ids ) ] );
     }
 
     // ── Pages ─────────────────────────────────────────────────────────────────

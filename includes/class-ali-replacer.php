@@ -123,17 +123,34 @@ class ALI_Replacer {
      * Build the <a> tag HTML for a given link record and matched keyword text.
      */
     public static function build_link( array $link, string $matched_text = '' ): string {
-        $href       = esc_url( $link['url'] );
-        $text       = ! empty( $link['label'] ) ? esc_html( $link['label'] ) : esc_html( $matched_text );
-        $rel        = $link['nofollow'] ? ' rel="nofollow sponsored"' : '';
-        $target     = $link['new_tab']  ? ' target="_blank"' : '';
-        $data_id    = (int) $link['id'];
+        $href    = esc_url( $link['url'] );
+        $text    = ! empty( $link['label'] ) ? esc_html( $link['label'] ) : esc_html( $matched_text );
+        $rel     = $link['nofollow'] ? ' rel="nofollow sponsored"' : '';
+        $target  = $link['new_tab']  ? ' target="_blank"' : '';
+        $data_id = (int) $link['id'];
+
+        // Build title attribute: tooltip + optional benefit suffix.
+        $tooltip = trim( $link['tooltip'] ?? '' );
+        $benefit = trim( $link['benefit'] ?? '' );
+
+        $title_parts = [];
+        if ( $tooltip !== '' ) {
+            $title_parts[] = $tooltip;
+        }
+        if ( $benefit !== '' ) {
+            $title_parts[] = 'TWOJA KORZYŚĆ: ' . $benefit;
+        }
+
+        $title = $title_parts
+            ? ' title="' . esc_attr( implode( ' | ', $title_parts ) ) . '"'
+            : '';
 
         return sprintf(
-            '<a href="%s"%s%s data-ali-id="%d">%s</a>',
+            '<a href="%s"%s%s%s data-ali-id="%d">%s</a>',
             $href,
             $rel,
             $target,
+            $title,
             $data_id,
             $text
         );
