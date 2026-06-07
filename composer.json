@@ -1,0 +1,10 @@
+{
+    "name": "kpalik/wp-ali-affiliate-links-inserter",
+    "description": "Automatically inserts affiliate links into your content based on keywords. Includes Airtable sync.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.0",
+        "composer/installers": "^1.12 || ^2.0"
+    }
+}
