@@ -181,13 +181,32 @@ class ALI_DB {
     /**
      * Upsert a batch of links that came from Airtable.
      * Existing records matched by airtable_id are updated; new ones inserted.
+     *
+     * The bug this fixes: save_link() only updates when $data['id'] (the local
+     * auto-increment PK) is present. Records from Airtable carry airtable_id, not
+     * the local id, so every call fell through to INSERT, which was then silently
+     * rejected by the UNIQUE KEY on airtable_id – leaving stale data in place.
      */
     public static function upsert_from_airtable( array $records ): int {
+        global $wpdb;
+        $table = $wpdb->prefix . ALI_TABLE_LINKS;
         $count = 0;
+
         foreach ( $records as $rec ) {
+            // Resolve local id for existing records so save_link() runs UPDATE.
+            if ( ! empty( $rec['airtable_id'] ) && empty( $rec['id'] ) ) {
+                $existing_id = $wpdb->get_var(
+                    $wpdb->prepare( "SELECT id FROM {$table} WHERE airtable_id = %s", $rec['airtable_id'] )
+                );
+                if ( $existing_id ) {
+                    $rec['id'] = (int) $existing_id;
+                }
+            }
+
             self::save_link( $rec );
             $count++;
         }
+
         return $count;
     }
 }
