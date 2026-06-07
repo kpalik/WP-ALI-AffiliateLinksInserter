@@ -1,0 +1,63 @@
+/* ── Affiliate Links Inserter – Admin Styles ─────────────────────────── */
+
+.ali-wrap h1 {
+    font-size: 1.6rem;
+    margin-bottom: 16px;
+}
+
+/* Cards */
+.ali-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 20px 24px;
+    max-width: 860px;
+}
+
+.ali-card h2 {
+    margin-top: 0;
+    font-size: 1.1rem;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+}
+
+/* Active / inactive badges */
+.ali-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+.ali-badge--on  { background: #d1fae5; color: #065f46; }
+.ali-badge--off { background: #fee2e2; color: #991b1b; }
+
+/* Stats inner table */
+.ali-inner-table {
+    margin: 8px 0;
+    font-size: 12px;
+}
+.ali-detail-row td {
+    background: #f9f9f9;
+    padding: 12px 16px !important;
+}
+
+/* Warning text in notices */
+.ali-warn {
+    color: #b45309;
+}
+
+/* Required asterisk */
+.required {
+    color: #c00;
+}
+
+/* Responsive table tweaks */
+@media screen and (max-width: 782px) {
+    .ali-card {
+        padding: 12px 14px;
+    }
+}
