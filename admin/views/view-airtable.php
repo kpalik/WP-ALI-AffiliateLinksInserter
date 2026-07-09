@@ -11,7 +11,15 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
             <strong><?php esc_html_e( 'Important:', 'affiliate-links-inserter' ); ?></strong><br>
             <?php
             printf(
-                __( 'If you want to use the ready-made database template, clone the base found under the link %1$s to your Airtable. The entire setup process can be watched under the link %2$s. Column names in the "Field Mapping" section below are based on this template, but you can adjust them to your needs at any time.', 'affiliate-links-inserter' ),
+                __( 'If you want to use the ready-made database template
+                
+                <ul>
+                    <li>create your free account at Airtable - You can use my referral link (<a href="https://l.palik.it/ref-airtable" target="_blank" rel="noopener">https://l.palik.it/ref-airtable</a>),</li>
+                    <li>clone the base found under the link %1$s to your Airtable. </li>
+                    <li>use your clonned base and table IDs in the fields below.</li>
+                </ul>
+                
+                The entire setup process can be watched under the link %2$s. Column names in the "Field Mapping" section below are based on this template, but you can adjust them to your needs at any time.', 'affiliate-links-inserter' ),
                 '<a href="https://l.palik.it/reflinksdb" target="_blank" rel="noopener">https://l.palik.it/reflinksdb</a>',
                 '<a href="https://l.palik.it/reflinkstutorial" target="_blank" rel="noopener">https://l.palik.it/reflinkstutorial</a>'
             );
@@ -51,7 +59,7 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
                     <th><label for="ali-at-key"><?php esc_html_e( 'Personal Access Token', 'affiliate-links-inserter' ); ?></label></th>
                     <td>
                         <input type="password" id="ali-at-key" name="api_key" value="<?php echo esc_attr( $s['api_key'] ?? '' ); ?>" class="large-text" autocomplete="new-password">
-                        <p class="description"><?php printf( __( 'Create one at <a href="%s" target="_blank" rel="noopener">airtable.com/create/tokens</a>.', 'affiliate-links-inserter' ), 'https://airtable.com/create/tokens' ); ?></p>
+                        <p class="description"><?php printf( __( 'Create one at <a href="%s" target="_blank" rel="noopener">airtable.com/create/tokens</a>. Make sure it has access to database with links and data.records:read and schema.bases:read scopes', 'affiliate-links-inserter' ), 'https://airtable.com/create/tokens' ); ?></p>
                     </td>
                 </tr>
                 <tr>

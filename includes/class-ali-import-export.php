@@ -35,7 +35,7 @@ class ALI_Import_Export {
         // UTF-8 BOM so Excel opens it correctly.
         fwrite( $out, "\xEF\xBB\xBF" );
 
-        fputcsv( $out, self::CSV_HEADERS );
+        fputcsv( $out, self::CSV_HEADERS, ',', '"', '\\' );
 
         foreach ( $links as $link ) {
             fputcsv( $out, [
@@ -48,7 +48,7 @@ class ALI_Import_Export {
                 $link['max_per_post'],
                 $link['is_active'],
                 $link['require_at'],
-            ] );
+            ], ',', '"', '\\' );
         }
 
         fclose( $out );
@@ -78,11 +78,11 @@ class ALI_Import_Export {
         }
 
         $row_num = 0;
-        while ( ( $row = fgetcsv( $handle, 4096 ) ) !== false ) {
+        while ( ( $row = fgetcsv( $handle, 4096, ',', '"', '\\' ) ) !== false ) {
             $row_num++;
 
             // Skip header row.
-            if ( $row_num === 1 && strtolower( trim( $row[0] ) ) === 'id' ) {
+            if ( $row_num === 1 ) {
                 continue;
             }
 
@@ -112,6 +112,14 @@ class ALI_Import_Export {
                     $row_num
                 );
                 continue;
+            }
+
+            // Check for duplicates (same keywords and url) to overwrite instead of insert.
+            $clean_keywords = sanitize_textarea_field( $data['keywords'] );
+            $clean_url      = esc_url_raw( $data['url'] );
+            $existing_id    = ALI_DB::find_link_by_keywords_and_url( $clean_keywords, $clean_url );
+            if ( $existing_id ) {
+                $data['id'] = $existing_id;
             }
 
             $id = ALI_DB::save_link( $data );

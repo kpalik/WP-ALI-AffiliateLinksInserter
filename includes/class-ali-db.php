@@ -194,6 +194,18 @@ class ALI_DB {
         ) ?: [];
     }
 
+    /** Find a link ID by keywords and url. Returns the ID or null. */
+    public static function find_link_by_keywords_and_url( string $keywords, string $url ): ?int {
+        global $wpdb;
+        $table = $wpdb->prefix . ALI_TABLE_LINKS;
+        $id = $wpdb->get_var( $wpdb->prepare(
+            "SELECT id FROM {$table} WHERE keywords = %s AND url = %s LIMIT 1",
+            $keywords,
+            $url
+        ) );
+        return $id ? (int) $id : null;
+    }
+
     // ── AIRTABLE UPSERT ───────────────────────────────────────────────────────
 
     /**
