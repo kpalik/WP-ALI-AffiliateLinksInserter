@@ -30,7 +30,23 @@ class ALI_Airtable {
 
     /** Return current Airtable settings. */
     public static function get_settings(): array {
-        return (array) get_option( self::OPTION_KEY, [] );
+        $defaults = [
+            'api_key'          => '',
+            'base_id'          => '',
+            'table_name'       => '',
+            'field_keywords'   => 'keywords',
+            'field_url'        => 'url',
+            'field_label'      => 'label',
+            'field_tooltip'    => 'tooltip',
+            'field_benefit'    => 'benefit',
+            'field_nofollow'   => 'nofollow',
+            'field_new_tab'    => 'new_tab',
+            'field_max'        => 'max',
+            'field_active'     => 'active',
+            'field_require_at' => 'require_at',
+            'sync_interval'    => 'daily',
+        ];
+        return array_merge( $defaults, (array) get_option( self::OPTION_KEY, [] ) );
     }
 
     /** Persist Airtable settings and reschedule cron. */
@@ -39,16 +55,16 @@ class ALI_Airtable {
             'api_key'          => sanitize_text_field( $raw['api_key'] ?? '' ),
             'base_id'          => sanitize_text_field( $raw['base_id'] ?? '' ),
             'table_name'       => sanitize_text_field( $raw['table_name'] ?? '' ),
-            'field_keywords'   => sanitize_text_field( $raw['field_keywords'] ?? 'Keywords' ),
-            'field_url'        => sanitize_text_field( $raw['field_url'] ?? 'URL' ),
-            'field_label'      => sanitize_text_field( $raw['field_label'] ?? '' ),
-            'field_tooltip'    => sanitize_text_field( $raw['field_tooltip'] ?? '' ),
-            'field_benefit'    => sanitize_text_field( $raw['field_benefit'] ?? '' ),
-            'field_nofollow'   => sanitize_text_field( $raw['field_nofollow'] ?? '' ),
-            'field_new_tab'    => sanitize_text_field( $raw['field_new_tab'] ?? '' ),
-            'field_max'        => sanitize_text_field( $raw['field_max'] ?? '' ),
-            'field_active'     => sanitize_text_field( $raw['field_active'] ?? '' ),
-            'field_require_at' => sanitize_text_field( $raw['field_require_at'] ?? '' ),
+            'field_keywords'   => sanitize_text_field( $raw['field_keywords'] ?? 'keywords' ),
+            'field_url'        => sanitize_text_field( $raw['field_url'] ?? 'url' ),
+            'field_label'      => sanitize_text_field( $raw['field_label'] ?? 'label' ),
+            'field_tooltip'    => sanitize_text_field( $raw['field_tooltip'] ?? 'tooltip' ),
+            'field_benefit'    => sanitize_text_field( $raw['field_benefit'] ?? 'benefit' ),
+            'field_nofollow'   => sanitize_text_field( $raw['field_nofollow'] ?? 'nofollow' ),
+            'field_new_tab'    => sanitize_text_field( $raw['field_new_tab'] ?? 'new_tab' ),
+            'field_max'        => sanitize_text_field( $raw['field_max'] ?? 'max' ),
+            'field_active'     => sanitize_text_field( $raw['field_active'] ?? 'active' ),
+            'field_require_at' => sanitize_text_field( $raw['field_require_at'] ?? 'require_at' ),
             'sync_interval'    => sanitize_text_field( $raw['sync_interval'] ?? 'daily' ),
         ];
         update_option( self::OPTION_KEY, $settings );

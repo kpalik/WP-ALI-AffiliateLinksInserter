@@ -6,6 +6,19 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
 <div class="wrap ali-wrap">
     <h1><?php esc_html_e( 'Airtable Sync', 'affiliate-links-inserter' ); ?></h1>
 
+    <div class="notice notice-info" style="margin: 0 0 20px 0; max-width: 860px; padding: 12px 16px;">
+        <p style="margin: 0; font-size: 14px; line-height: 1.5;">
+            <strong><?php esc_html_e( 'Important:', 'affiliate-links-inserter' ); ?></strong><br>
+            <?php
+            printf(
+                __( 'If you want to use the ready-made database template, clone the base found under the link %1$s to your Airtable. The entire setup process can be watched under the link %2$s. Column names in the "Field Mapping" section below are based on this template, but you can adjust them to your needs at any time.', 'affiliate-links-inserter' ),
+                '<a href="https://l.palik.it/reflinksdb" target="_blank" rel="noopener">https://l.palik.it/reflinksdb</a>',
+                '<a href="https://l.palik.it/reflinkstutorial" target="_blank" rel="noopener">https://l.palik.it/reflinkstutorial</a>'
+            );
+            ?>
+        </p>
+    </div>
+
     <?php if ( isset( $_GET['saved'] ) ) : ?>
     <div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Settings saved.', 'affiliate-links-inserter' ); ?></p></div>
     <?php endif; ?>
@@ -60,50 +73,50 @@ $last_sync = get_option( 'ali_airtable_last_sync', '' );
             <table class="form-table" role="presentation">
                 <tr>
                     <th><label for="ali-f-kw"><?php esc_html_e( 'Keywords field', 'affiliate-links-inserter' ); ?> <span class="required">*</span></label></th>
-                    <td><input type="text" id="ali-f-kw" name="field_keywords" value="<?php echo esc_attr( $s['field_keywords'] ?? 'Keywords' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-kw" name="field_keywords" value="<?php echo esc_attr( $s['field_keywords'] ?? 'keywords' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-url"><?php esc_html_e( 'URL field', 'affiliate-links-inserter' ); ?> <span class="required">*</span></label></th>
-                    <td><input type="text" id="ali-f-url" name="field_url" value="<?php echo esc_attr( $s['field_url'] ?? 'URL' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-url" name="field_url" value="<?php echo esc_attr( $s['field_url'] ?? 'url' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-label"><?php esc_html_e( 'Label field (optional)', 'affiliate-links-inserter' ); ?></label></th>
-                    <td><input type="text" id="ali-f-label" name="field_label" value="<?php echo esc_attr( $s['field_label'] ?? '' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-label" name="field_label" value="<?php echo esc_attr( $s['field_label'] ?? 'label' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-tooltip"><?php esc_html_e( 'Tooltip field (optional)', 'affiliate-links-inserter' ); ?></label></th>
                     <td>
-                        <input type="text" id="ali-f-tooltip" name="field_tooltip" value="<?php echo esc_attr( $s['field_tooltip'] ?? '' ); ?>" class="regular-text">
+                        <input type="text" id="ali-f-tooltip" name="field_tooltip" value="<?php echo esc_attr( $s['field_tooltip'] ?? 'tooltip' ); ?>" class="regular-text">
                         <p class="description"><?php esc_html_e( 'Text field in Airtable used as the link tooltip (title attribute).', 'affiliate-links-inserter' ); ?></p>
                     </td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-benefit"><?php esc_html_e( 'Benefit field (optional)', 'affiliate-links-inserter' ); ?></label></th>
                     <td>
-                        <input type="text" id="ali-f-benefit" name="field_benefit" value="<?php echo esc_attr( $s['field_benefit'] ?? '' ); ?>" class="regular-text">
+                        <input type="text" id="ali-f-benefit" name="field_benefit" value="<?php echo esc_attr( $s['field_benefit'] ?? 'benefit' ); ?>" class="regular-text">
                         <p class="description"><?php esc_html_e( 'Single-line text field with the visitor benefit. Appended to the tooltip as "TWOJA KORZYŚĆ: …".', 'affiliate-links-inserter' ); ?></p>
                     </td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-nofollow"><?php esc_html_e( 'Nofollow field (optional)', 'affiliate-links-inserter' ); ?></label></th>
-                    <td><input type="text" id="ali-f-nofollow" name="field_nofollow" value="<?php echo esc_attr( $s['field_nofollow'] ?? '' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-nofollow" name="field_nofollow" value="<?php echo esc_attr( $s['field_nofollow'] ?? 'nofollow' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-newtab"><?php esc_html_e( 'New Tab field (optional)', 'affiliate-links-inserter' ); ?></label></th>
-                    <td><input type="text" id="ali-f-newtab" name="field_new_tab" value="<?php echo esc_attr( $s['field_new_tab'] ?? '' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-newtab" name="field_new_tab" value="<?php echo esc_attr( $s['field_new_tab'] ?? 'new_tab' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-max"><?php esc_html_e( 'Max Per Post field (optional)', 'affiliate-links-inserter' ); ?></label></th>
-                    <td><input type="text" id="ali-f-max" name="field_max" value="<?php echo esc_attr( $s['field_max'] ?? '' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-max" name="field_max" value="<?php echo esc_attr( $s['field_max'] ?? 'max' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-active"><?php esc_html_e( 'Active field (optional)', 'affiliate-links-inserter' ); ?></label></th>
-                    <td><input type="text" id="ali-f-active" name="field_active" value="<?php echo esc_attr( $s['field_active'] ?? '' ); ?>" class="regular-text"></td>
+                    <td><input type="text" id="ali-f-active" name="field_active" value="<?php echo esc_attr( $s['field_active'] ?? 'active' ); ?>" class="regular-text"></td>
                 </tr>
                 <tr>
                     <th><label for="ali-f-require-at"><?php esc_html_e( 'Require @ field (optional)', 'affiliate-links-inserter' ); ?></label></th>
                     <td>
-                        <input type="text" id="ali-f-require-at" name="field_require_at" value="<?php echo esc_attr( $s['field_require_at'] ?? '' ); ?>" class="regular-text">
+                        <input type="text" id="ali-f-require-at" name="field_require_at" value="<?php echo esc_attr( $s['field_require_at'] ?? 'require_at' ); ?>" class="regular-text">
                         <p class="description"><?php esc_html_e( 'Boolean/checkbox field in Airtable. When checked, the keyword is only matched when prefixed with @ in content.', 'affiliate-links-inserter' ); ?></p>
                     </td>
                 </tr>

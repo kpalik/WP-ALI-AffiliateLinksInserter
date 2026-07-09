@@ -73,6 +73,24 @@ class ALI_DB {
         dbDelta( $sql );
 
         add_option( 'ali_db_version', ALI_VERSION );
+
+        // Initialize default Airtable settings
+        add_option( 'ali_airtable', [
+            'api_key'          => '',
+            'base_id'          => '',
+            'table_name'       => '',
+            'field_keywords'   => 'keywords',
+            'field_url'        => 'url',
+            'field_label'      => 'label',
+            'field_tooltip'    => 'tooltip',
+            'field_benefit'    => 'benefit',
+            'field_nofollow'   => 'nofollow',
+            'field_new_tab'    => 'new_tab',
+            'field_max'        => 'max',
+            'field_active'     => 'active',
+            'field_require_at' => 'require_at',
+            'sync_interval'    => 'daily',
+        ] );
     }
 
     /** Run on plugin deactivation (keeps data). */

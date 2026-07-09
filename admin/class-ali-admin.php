@@ -12,6 +12,7 @@ class ALI_Admin {
         add_action( 'admin_init',            [ __CLASS__, 'handle_actions' ] );
         add_action( 'wp_ajax_ali_delete_link', [ __CLASS__, 'ajax_delete_link' ] );
         add_action( 'wp_ajax_ali_bulk_delete_links', [ __CLASS__, 'ajax_bulk_delete_links' ] );
+        add_filter( 'admin_footer_text',     [ __CLASS__, 'admin_footer' ] );
     }
 
     // ── Menu ──────────────────────────────────────────────────────────────────
@@ -173,5 +174,13 @@ class ALI_Admin {
     }
     public static function page_settings(): void {
         require ALI_PLUGIN_DIR . 'admin/views/view-settings.php';
+    }
+
+    public static function admin_footer( string $text ): string {
+        $screen = get_current_screen();
+        if ( ! $screen || ( strpos( $screen->base, 'ali-' ) === false && strpos( $screen->base, 'affiliate' ) === false ) ) {
+            return $text;
+        }
+        return 'If you find this plugin useful and want to support its development — <a href="https://l.palik.it/kawa" target="_blank" rel="noopener">Buy me a coffee ☕</a>';
     }
 }
